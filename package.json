@@ -1,0 +1,57 @@
+{
+  "name": "the-good-booth",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test:e2e": "playwright test",
+    "bridge": "node --env-file-if-exists=.env.local scripts/hardware-bridge.mjs",
+    "seed:dev": "node --env-file-if-exists=.env.local scripts/seed-development.mjs",
+    "prune": "node --env-file-if-exists=.env.local scripts/prune-retention.mjs",
+    "test:db": "node --test tests/database.test.mjs",
+    "presence:model": "node scripts/presence-model.mjs",
+    "phone": "node --env-file-if-exists=.env.local scripts/phone/gateway.mjs",
+    "test:phone": "node --test tests/phone-gateway.test.mjs",
+    "phone:tunnel": "node --env-file-if-exists=.env.local scripts/phone/tunnel.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/fredoka": "^5.3.0",
+    "@fontsource-variable/nunito-sans": "^5.3.0",
+    "@fontsource/lilita-one": "^5.3.0",
+    "@supabase/supabase-js": "^2.120.0",
+    "@tensorflow-models/coco-ssd": "^2.2.3",
+    "@tensorflow/tfjs-backend-cpu": "^4.22.0",
+    "@tensorflow/tfjs-converter": "^4.22.0",
+    "@tensorflow/tfjs-core": "^4.22.0",
+    "lucide-react": "^1.85.0",
+    "next": "^16.4.6",
+    "openai": "^7.66.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "ws": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "@playwright/test": "^1.65.2",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.11",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/ws": "^8.18.2",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.4.6",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3"
+  },
+  "license": "MIT"
+}
