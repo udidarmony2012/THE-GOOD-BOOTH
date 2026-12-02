@@ -66,6 +66,7 @@ Before school use, obtain approval for the OpenAI project/data settings, designa
 ## Verification commands
 
 ```sh
+
 npm run lint
 npm run typecheck
 npm run build
@@ -85,3 +86,21 @@ Set `BOOTH_CHROME_CHANNEL=chrome` to use installed Chrome. Browser media tests u
 - Chrome passed 20 development browser checks with emulated media devices and local OpenAI and bridge fixtures. Two Supabase transport checks confirmed staff approval and publication, authorized audio playback, card/PIN sign-in, and per-student memory isolation.
 - Chrome passed 15 production browser checks, including offline navigation and the local pause timer. The homepage fit without scrolling at 1920 × 1080, 1280 × 720, 768 × 1024, and 390 × 844.
 - Live provider calls and physical media, reader, and sensor checks require the configured services and target hardware described above.
+
+## Use a phone as the NFC reader
+
+The prototype uses SQLite in `.booth/phone`, with student records, salted PIN verifiers and keyed card fingerprints. The HTTPS phone listener serves the reader, pairing and scan submission only. The booth screen uses a separate loopback WebSocket. The Mac operator page uses a separate key for pairing, card replacement and deletion. Development accepts fictional names beginning with **Test**. Set `BOOTH_SCHOOL_AUTHORIZED=true` only after the school approves the collection. History is off until the verified student opts in. A returning student enters their PIN before the booth shows their name or restores history.
+
+1. Connect both devices to the same Wi-Fi. If the router isolates clients, use a network that allows the phone to reach the Mac. Start the booth with `npm run dev -- --hostname 127.0.0.1`.
+2. Generate a dedicated development CA and a certificate containing the Mac’s Wi-Fi IP. With mkcert, run `mkdir -p .booth/phone/ca` and then `CAROOT="$PWD/.booth/phone/ca" mkcert -cert-file .booth/phone/server.pem -key-file .booth/phone/server-key.pem YOUR_MAC_WIFI_IP 127.0.0.1 localhost`. Set `BOOTH_PHONE_ORIGIN=https://YOUR_MAC_WIFI_IP:3443` in `.env.local` and run `npm run phone`. Regenerate the certificate and restart the gateway if the Mac’s IP changes.
+3. Transfer only the **public** `.booth/phone/ca/rootCA.pem` to the phone. Install and trust the dedicated CA through the phone’s security settings. On iPhone, install the profile and enable it under **Settings → General → About → Certificate Trust Settings**. Keep the CA private key, server key, database and operator key on the Mac. For use beyond this prototype, prefer a certificate trusted by the school’s devices. [Apple certificate trust instructions](https://support.apple.com/en-us/102390)
+4. On the Mac open [Phone Setup](http://127.0.0.1:3000/phone-setup), enter the key from `.booth/phone/operator.key`, and generate a QR. The URL is single use and expires after three minutes. Return the booth display to **Home** after pairing.
+5. On an NFC-enabled Android phone open the QR in Chrome and tap **Start NFC scanning**. Web NFC supports compatible NDEF tags and provides the card serial only when available. [Chrome Web NFC documentation](https://developer.chrome.com/docs/capabilities/nfc)
+6. On iPhone open `ios/GoodBoothReader.xcodeproj` in Xcode, select an NFC-capable signing team and your iPhone, and run the target. Choose a unique bundle identifier if needed. The app includes the Core NFC tag-reading entitlement. Open the pairing QR in Safari, tap **Open iPhone reader**, then tap **Scan NFC card** in the app. Card compatibility depends on what the card and Core NFC expose. [Apple Core NFC](https://developer.apple.com/documentation/corenfc/nfctagreadersession)
+7. Start with an approved test card and a fictional name such as **Test Udi**. For a new card enter or speak the name and set a 6–8 digit PIN. For a returning card use the same PIN. End the booth session before scanning another card.
+
+Voice uses the existing local Ollama model, open-source whisper.cpp, and macOS speech. The local mode detects pauses after you start talking, speaks the reply, and resumes listening only when the hands-free toggle is on. You can interrupt playback with the talk button. The MIT license covers this project’s source. The Ollama model, Whisper weights, platform speech and dependencies retain their respective licenses.
+
+The public tunnel is disabled by default. The example at `scripts/phone/cloudflared.example.yml` shows a named scanner-only route with Access token validation. Save the configured copy to `.booth/phone/cloudflared.yml`, then set `BOOTH_TUNNEL_ENABLED=true` and run `npm run phone:tunnel` only when you want network access outside the LAN. To enable it explicitly, configure a named Cloudflare Tunnel with Access policies limiting ingress to the scanner HTTPS listener on port **3443**. Keep ports **3000**, **3289**, and **11434** outside the tunnel. Use the public HTTPS scanner hostname in `BOOTH_PHONE_ORIGIN`, configure the tunnel to validate the gateway’s origin certificate and hostname, and restart the gateway before creating new pairing codes. The native iPhone reader needs a direct trusted LAN connection unless the tunnel’s access policy supports its native requests. [Cloudflare Tunnel access documentation](https://developers.cloudflare.com/tunnel/reference/origin-parameters/)
+
+Run `npm run test:phone` for the HTTPS and WebSocket workflow, one-time pairing, test account registration, PIN checks, persisted history after restart, and operator account changes. Hardware NFC compatibility requires a tap on the intended phone and card.
